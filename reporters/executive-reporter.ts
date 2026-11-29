@@ -122,7 +122,9 @@ function firstError(results: TestResult[]): string | undefined {
   const end = lines.findIndex((l) => /^Call log:/.test(l));
   const body = (end === -1 ? lines : lines.slice(0, end)).filter(Boolean);
   const headline = (body[0] ?? '').replace(/^Error:\s*/, '');
-  const diff = body.filter((l) => /^(Expected|Received)\b/.test(l));
+  // Keep the values themselves ("Expected: 73.58", "Received string: ...") and
+  // drop matcher detail such as "Expected precision" or "Received difference".
+  const diff = body.filter((l) => /^(Expected|Received)( (string|substring|pattern|value))?:/.test(l));
   const gist = [headline, ...diff].join(' · ');
   return gist.length > 240 ? `${gist.slice(0, 237)}…` : gist;
 }
@@ -395,7 +397,7 @@ export function renderDashboard(s: RunSummary, detailsUrl: string): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(s.title)} — test results</title>
+<title>${esc(s.title)}</title>
 <style>
 :root {
   color-scheme: light;
