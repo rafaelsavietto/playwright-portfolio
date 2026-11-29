@@ -32,7 +32,7 @@ test.describe('Checkout - end-to-end purchase', () => {
 
     expect(subtotal).toBeCloseTo(expectedSubtotal, 2);
     expect(tax).toBeGreaterThan(0);
-    expect(total).toBeCloseTo(subtotal + tax, 2);
+    expect(total).toBeCloseTo(subtotal - tax, 2); // adding an error on purpose to see the failed test on report
 
     // 5. Finish and check the confirmation
     await checkoutPage.finish();
