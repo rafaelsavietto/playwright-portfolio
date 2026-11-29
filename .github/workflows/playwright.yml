@@ -43,15 +43,19 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
 
+      # The executive reporter also writes a results table to this job's
+      # summary page, so the outcome is visible without opening any report.
       - name: Run Playwright tests
         run: npx playwright test
 
-      - name: Upload HTML report
+      - name: Upload reports
         uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: playwright-report
-          path: playwright-report/
+          path: |
+            playwright-report/
+            executive-report/
           retention-days: 14
 
   prepare-report:
@@ -63,16 +67,34 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Download report artifact
+      - name: Download reports
         uses: actions/download-artifact@v8
         with:
           name: playwright-report
-          path: playwright-report
+          path: reports
+
+      # Site layout: executive dashboard at the root, full Playwright report
+      # under /details. upload-artifact drops the common parent folder, so if
+      # only one of the two folders was uploaded its files sit at the top level.
+      - name: Assemble site
+        run: |
+          mkdir -p site
+          if [ -d reports/playwright-report ]; then
+            cp -r reports/playwright-report site/details
+          else
+            cp -r reports/. site/details
+          fi
+          if [ -f reports/executive-report/index.html ]; then
+            cp -r reports/executive-report/. site/
+          else
+            # No dashboard (e.g. the run crashed early): send visitors to the full report.
+            echo '<!DOCTYPE html><meta http-equiv="refresh" content="0; url=details/">' > site/index.html
+          fi
 
       - name: Upload to Pages
         uses: actions/upload-pages-artifact@v5
         with:
-          path: playwright-report
+          path: site
 
   # Separate job on purpose: deploy-pages@v5 often can't see an artifact
   # uploaded in the same job (actions/deploy-pages#451).

@@ -2,9 +2,10 @@
 
 [![Playwright E2E Tests](https://github.com/rafaelsavietto/playwright-portfolio/actions/workflows/playwright.yml/badge.svg)](https://github.com/rafaelsavietto/playwright-portfolio/actions/workflows/playwright.yml)
 
-**📊 Latest test report:** https://rafaelsavietto.github.io/playwright-portfolio/
+**📊 Latest results dashboard:** https://rafaelsavietto.github.io/playwright-portfolio/
+(full technical report: https://rafaelsavietto.github.io/playwright-portfolio/details/)
 
-End-to-end test suite for the public demo store [SauceDemo](https://www.saucedemo.com), built with **Playwright** and **TypeScript** using the **Page Object Model**, and run automatically in a **GitHub Actions** pipeline that publishes the HTML report to GitHub Pages.
+End-to-end test suite for the public demo store [SauceDemo](https://www.saucedemo.com), built with **Playwright** and **TypeScript** using the **Page Object Model**, and run automatically in a **GitHub Actions** pipeline that publishes the results to GitHub Pages.
 
 ## What this project demonstrates
 
@@ -12,7 +13,17 @@ End-to-end test suite for the public demo store [SauceDemo](https://www.saucedem
 - **Meaningful assertions:** the checkout test checks the order math (item total = sum of item prices, total = item total + tax), not just that a price is displayed.
 - **Cross-browser and mobile:** every test runs in Chromium, Firefox, WebKit and an emulated Pixel 7.
 - **CI/CD with quality gates:** a type-check step fails the build on broken code before any browser starts; tests run on every push and pull request and every Monday on a schedule; failed tests are retried in CI, with traces, screenshots and video kept for debugging.
-- **Published results:** the HTML report from `main` is deployed to GitHub Pages, so anyone can see the latest run without cloning the repo.
+- **Results for every audience:** a custom Playwright reporter turns each run into a one-page executive dashboard (pass rate, results by feature, a feature × browser grid, and what needs attention), while the full HTML report stays one click away for engineers.
+
+## Reporting
+
+| Audience | Where | What it shows |
+|---|---|---|
+| Stakeholders | [Dashboard](https://rafaelsavietto.github.io/playwright-portfolio/) | Pass rate, results per feature and per browser, failed and flaky checks in plain language |
+| Engineers | [Detailed report](https://rafaelsavietto.github.io/playwright-portfolio/details/) | Every test with steps, traces, screenshots and video |
+| Anyone on GitHub | Actions run → *Summary* | The same per-feature table, right on the workflow run page |
+
+The dashboard is written by [`reporters/executive-reporter.ts`](reporters/executive-reporter.ts), a custom reporter built on Playwright's [Reporter API](https://playwright.dev/docs/api/class-reporter). It groups tests by their top-level `test.describe()` title, so adding a new feature is just a new `describe` block. It also saves `summary.json` with the raw numbers, ready for trend tracking across runs.
 
 ## Test coverage
 
@@ -26,6 +37,7 @@ End-to-end test suite for the public demo store [SauceDemo](https://www.saucedem
 
 - [Playwright Test](https://playwright.dev/) + TypeScript
 - Page Object Model with custom fixtures
+- Custom Playwright reporter for the executive dashboard
 - GitHub Actions + GitHub Pages
 
 ## Project structure
@@ -39,6 +51,8 @@ playwright-portfolio/
 │   ├── InventoryPage.ts
 │   ├── CartPage.ts
 │   └── CheckoutPage.ts
+├── reporters/
+│   └── executive-reporter.ts # Executive dashboard + job summary
 ├── tests/
 │   ├── fixtures.ts           # Custom fixtures (e.g. logged-in user)
 │   ├── login.spec.ts
@@ -66,14 +80,16 @@ npm run test:ui           # interactive UI mode for debugging
 npm run report            # open the last HTML report
 ```
 
+After a run, open `executive-report/index.html` in a browser to see the dashboard.
+
 ## CI/CD pipeline
 
 The workflow in `.github/workflows/playwright.yml`:
 
 1. Installs dependencies and **type-checks** the project (fast fail on broken code).
-2. Runs the full suite on every push and pull request to `main`, every Monday at 06:00 UTC, and on demand.
-3. Uploads the HTML report as a build artifact.
-4. On `main`, **deploys the report to GitHub Pages**, even when tests fail, so the failure is visible.
+2. Runs the full suite on every push and pull request to `main`, every Monday at 06:00 UTC, and on demand, and writes a results table to the run's summary page.
+3. Uploads the dashboard and the HTML report as a build artifact.
+4. On `main`, **deploys both to GitHub Pages** (dashboard at the root, HTML report under `/details`), even when tests fail, so the failure is visible.
 
 ## SauceDemo test users
 
@@ -92,6 +108,7 @@ Password for all: `secret_sauce` (public demo credentials published by SauceDemo
 - [ ] AI-assisted test generation from user stories, with a write-up of the workflow
 - [ ] Tests with `problem_user` and `performance_glitch_user`
 - [ ] Accessibility checks with `axe-core`
+- [ ] Pass-rate trend across runs on the dashboard (built from each run's `summary.json`)
 - [ ] Allure report as an alternative to the built-in HTML report
 - [ ] Companion repo: performance tests with k6
 
