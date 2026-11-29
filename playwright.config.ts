@@ -11,9 +11,19 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 2 : undefined,
 
-  // HTML report is what we publish to GitHub Pages in CI
   reporter: [
+    // Full technical report (traces, screenshots, video)
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
+    // One-page summary for non-engineers. In CI it becomes the GitHub Pages
+    // home page and the HTML report above is published under /details.
+    [
+      './reporters/executive-reporter.ts',
+      {
+        outputFolder: 'executive-report',
+        title: 'SauceDemo E2E test results',
+        detailsUrl: process.env.CI ? 'details/index.html' : '../playwright-report/index.html',
+      },
+    ],
     ['list'],
   ],
 
