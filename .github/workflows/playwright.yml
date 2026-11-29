@@ -54,7 +54,7 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
-  publish-report:
+  prepare-report:
     needs: test
     # Publish on main (push, schedule, manual run) even when tests fail,
     # so the report shows what broke. Never on pull requests.
@@ -62,12 +62,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pages: write
-      id-token: write
-    # deploy-pages requires the job to target the github-pages environment
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Download report artifact
         uses: actions/download-artifact@v8
@@ -75,13 +69,28 @@ jobs:
           name: playwright-report
           path: playwright-report
 
-      - name: Setup GitHub Pages
-        uses: actions/configure-pages@v6
-
       - name: Upload to Pages
         uses: actions/upload-pages-artifact@v5
         with:
           path: playwright-report
+
+  # Separate job on purpose: deploy-pages@v5 often can't see an artifact
+  # uploaded in the same job (actions/deploy-pages#451).
+  deploy-report:
+    needs: prepare-report
+    # Must be explicit: the default success() would skip this job
+    # whenever the tests failed, which defeats "publish even on failure".
+    if: ${{ !cancelled() && needs.prepare-report.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v6
 
       - name: Deploy to GitHub Pages
         id: deployment
